@@ -1,0 +1,47 @@
+{
+  "accuracy": {
+    "nonpositive_denominators": 0,
+    "rates_recalculated_successfully": 2226,
+    "prevalence_estimates_inside_source_intervals": 2226
+  },
+  "completeness": {
+    "distinct_keys_across_sources": 3153,
+    "three_way_matches": 3135,
+    "census_places_baseline": 3144,
+    "retained": 2226,
+    "retention_pct": 70.8,
+    "share_of_baseline_july_2020_population_pct": 96.15,
+    "missing_required_values_in_analytic_table": 0,
+    "dispositions": {
+      "included": 2226,
+      "unavailable_or_suppressed": 909,
+      "no_three_way_key_match": 18
+    },
+    "retained_median_population": 42613,
+    "excluded_census_places_median_population": 8012,
+    "retained_mean_diabetes_pct": 13.115,
+    "excluded_census_places_mean_diabetes_pct": 14.448
+  },
+  "timeliness": {
+    "usda": {
+      "measure": "GROC20",
+      "observation_year": 2020,
+      "release": "Food Environment Atlas, July 2025 release"
+    },
+    "census": {
+      "measure": "POPESTIMATE2020",
+      "observation_year": 2020,
+      "release": "Vintage 2024 county population estimates (July 1, 2020 estimate)"
+    },
+    "places": {
+      "measure": "DIABETES_CrudePrev",
+      "observation_year": 2022,
+      "release": "PLACES 2024 release (model-based estimates from 2022 BRFSS)"
+    }
+  },
+  "consistency": {
+    "duplicate_retained_fips": 0,
+    "shared_census_places_keys_with_state_conflict": 0,
+    "join_key": "Five-character county FIPS; exact equality; one-to-one at both joins."
+  }
+}

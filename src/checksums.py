@@ -1,27 +1,44 @@
+import csv
 import hashlib
-import pandas as pd
+import json
 from pathlib import Path
 
-raw_folder = Path("data/raw")
-out_folder = Path("outputs/provenance")
-out_folder.mkdir(parents=True, exist_ok=True)
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "data" / "raw"
+MANIFEST = ROOT / "data" / "source_manifest.json"
+REPORT = ROOT / "outputs" / "provenance" / "checksums.csv"
 
-files = ["co-est2024-alldata.csv", "food_environment_atlas_2025.zip", "places_county_2024.csv"]
 
-def get_sha256(file_path):
-    f = open(file_path, "rb")
-    data = f.read()
-    f.close()
-    return hashlib.sha256(data).hexdigest()
+def read_manifest():
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))
 
-rows = []
-for name in files:
-    path = raw_folder / name
-    checksum = get_sha256(path)
+
+def get_sha256(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def verify(path, expected):
+    if not path.is_file():
+        raise FileNotFoundError(f"{path.name} is missing. Run python run_all.py --download.")
+    digest = get_sha256(path)
     size = path.stat().st_size
-    print(name, size, checksum)
-    rows.append({"file": name, "size_bytes": size, "sha256": checksum})
+    if digest != expected["sha256"] or size != expected["size_bytes"]:
+        raise ValueError(f"Integrity check failed for {path.name}: received {size} bytes with SHA-256 "
+                         f"{digest}; expected {expected['size_bytes']} bytes with SHA-256 "
+                         f"{expected['sha256']}.")
+    return {"file": path.name, "size_bytes": size, "sha256": digest}
 
-df = pd.DataFrame(rows)
-df.to_csv(out_folder / "checksums.csv", index=False)
-print("saved to", out_folder / "checksums.csv")
+
+def main():
+    rows = [verify(RAW / name, expected) for name, expected in read_manifest().items()]
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    with REPORT.open("w", encoding="utf-8", newline="") as output:
+        writer = csv.DictWriter(output, fieldnames=["file", "size_bytes", "sha256"], lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"Verified SHA-256 for {len(rows)} inputs.")
+
+
+if __name__ == "__main__":
+    main()

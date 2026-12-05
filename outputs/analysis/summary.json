@@ -1,0 +1,19 @@
+{
+  "counties": 2226,
+  "states_and_dc_represented": 50,
+  "median_grocery_stores_per_10000": 1.788032,
+  "grocery_density_min": 0.360898,
+  "grocery_density_max": 21.240442,
+  "mean_diabetes_pct": 13.115409,
+  "median_diabetes_pct": 12.9,
+  "diabetes_pct_min": 6.2,
+  "diabetes_pct_max": 23.7,
+  "pearson_r": 0.060081,
+  "spearman_rho": 0.113209,
+  "ols_percentage_points_per_one_store_per_10000": 0.086319,
+  "within_state_pearson_r": 0.352518,
+  "trimmed_density_cutoff_99th_percentile": 9.544313,
+  "trimmed_counties": 2203,
+  "trimmed_pearson_r": 0.076407,
+  "lowest_minus_highest_quartile_mean_diabetes_pp": -0.809156
+}
