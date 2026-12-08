@@ -1,0 +1,65 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "name": "County Grocery Store Availability and Diabetes Prevalence",
+  "description": "A reproducible IS 477 project and county-level analytic table joining USDA grocery establishment counts, U.S. Census population estimates, and CDC PLACES modeled prevalence of diagnosed adult diabetes. The analytic table contains 2,226 county equivalents with matching keys and usable measures.",
+  "url": "https://github.com/KevinLyuHaoxuan/IS477_Raising-Canes",
+  "version": "final-project",
+  "inLanguage": "en-US",
+  "isAccessibleForFree": true,
+  "creator": [
+    {"@type": "Person", "name": "Haoxuan Lyu"},
+    {"@type": "Person", "name": "Jihyun Seo"},
+    {"@type": "Person", "name": "Rishi Vemulapalli"},
+    {"@type": "Person", "name": "Ayan Bhakta"}
+  ],
+  "keywords": ["county FIPS", "grocery stores", "diagnosed diabetes", "data curation", "United States"],
+  "spatialCoverage": {
+    "@type": "Place",
+    "name": "County equivalents with usable matched records in 49 U.S. states and the District of Columbia"
+  },
+  "temporalCoverage": ["2020", "2022"],
+  "license": "https://github.com/KevinLyuHaoxuan/IS477_Raising-Canes/blob/final-project/data/LICENSE.md",
+  "measurementTechnique": "Exact one-to-one joins on five-character county FIPS, followed by complete-case selection. Grocery store rates use July 2020 total resident population. Diabetes estimates are modeled crude prevalence.",
+  "variableMeasured": [
+    {"@type": "PropertyValue", "name": "county_fips", "description": "Five-character identifier stored as text."},
+    {"@type": "PropertyValue", "name": "grocery_stores_2020", "unitText": "grocery establishments"},
+    {"@type": "PropertyValue", "name": "population_2020", "unitText": "residents"},
+    {"@type": "PropertyValue", "name": "grocery_stores_per_10000", "unitText": "establishments per 10,000 residents"},
+    {"@type": "PropertyValue", "name": "diabetes_pct_2022", "unitText": "percent of adults"}
+  ],
+  "isBasedOn": [
+    {
+      "@type": "Dataset",
+      "name": "USDA Food Environment Atlas",
+      "version": "July 2025",
+      "url": "https://www.ers.usda.gov/data-products/food-environment-atlas/data-access-and-documentation-downloads"
+    },
+    {
+      "@type": "Dataset",
+      "name": "U.S. Census Bureau County Population Estimates",
+      "version": "Vintage 2024",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv"
+    },
+    {
+      "@type": "Dataset",
+      "name": "CDC PLACES County Data (GIS Friendly Format)",
+      "version": "2024 release",
+      "url": "https://data.cdc.gov/500-Cities-Places/PLACES-County-Data-GIS-Friendly-Format-2024-releas/d3i6-k6z5"
+    }
+  ],
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "name": "Integrated complete-case county table",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://raw.githubusercontent.com/KevinLyuHaoxuan/IS477_Raising-Canes/final-project/data/processed/counties.csv"
+    },
+    {
+      "@type": "DataDownload",
+      "name": "Union of county keys with join dispositions",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://raw.githubusercontent.com/KevinLyuHaoxuan/IS477_Raising-Canes/final-project/outputs/quality/join_audit.csv"
+    }
+  ]
+}

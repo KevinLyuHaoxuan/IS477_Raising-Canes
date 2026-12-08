@@ -1,11 +1,155 @@
-IS 477
+# County Grocery Store Availability and Diabetes Prevalence
 
-Group:
-Rishi Vemulapalli - rishiv5
+## Contributors
 
-Haoxuan Lyu - hlyu8
+- **Haoxuan Lyu** — defined the research question and the FIPS linkage in the [project plan](ProjectPlan.md) and documented the integration and analysis approach in the [status report](StatusReport.md).
+- **Jihyun Seo** — acquired and archived the three source snapshots and authored the [baseline quality profile](src/profile_sources.py).
+- **Rishi Vemulapalli** — corrected and documented the USDA source, confirmed source releases, and wrote the [initial checksum script](https://github.com/KevinLyuHaoxuan/IS477_Raising-Canes/commit/76f24ab9ecf31da67d36bb5e74a92c32fcb32c5f). The final [checksum verifier](src/checksums.py) extends that work.
+- **Ayan Bhakta** — drafted and revised the [status report](StatusReport.md), documenting the effects of missing counts and changes in county boundaries and outlining the modular workflow.
 
-Jihyun Seo - jihyuns4
+The contribution descriptions reflect the repository history and the [individual contribution statements](StatusReport.md#individual-contribution-summary). OpenAI Codex assisted with the final-stage implementation, report drafting, and workflow checks.
 
+## Summary
 
-Ayan Bhakta - abhakta2
+This project asks whether U.S. counties with fewer grocery stores per 10,000 residents tend to have higher estimated adult prevalence of diagnosed diabetes. A local grocery store can shape the practical choices available to people who buy food, but the number of stores alone says little about whether those choices are affordable or convenient. A supermarket on the other side of a county line may be the closest option for many households. The project uses the county as the geographic unit because three federal datasets provide a common identifier at that level. The resulting association offers a descriptive starting point for questions about food environments and public health.
+
+Each source supplies a different part of the analysis. The [USDA Food Environment Atlas](data/raw/food_environment_atlas_2025.zip) counts grocery establishments in 2020. The [Census Bureau population estimates](data/raw/co-est2024-alldata.csv) provide the July 2020 population denominator. Dividing the first measure by the second and multiplying by 10,000 translates a store count into a density that can be compared across differently sized counties. The [CDC PLACES file](data/raw/places_county_2024.csv) supplies the estimated percentage of adults living with diagnosed diabetes in 2022. The grocery measure uses all residents as its denominator. The diabetes measure applies to adults. Each value retains its own definition when the sources are joined.
+
+The analysis depends on a reliable linkage. We used a five-character county FIPS code so that leading zeros survived import and the labels in each source could differ without breaking a valid match. The three sources each contained 3,144 unique county keys. The [join audit](outputs/quality/join_audit.csv) found 3,135 exact matches across all three sources. Differences in geographic boundaries explain the unmatched keys. Among shared keys, 909 USDA rows had an unavailable or suppressed store count. We excluded those rows and retained 2,226 county equivalents with all three measures. The [final analytic table](data/processed/counties.csv) covers 70.8% of the Census and CDC county baseline. Coverage was much greater when measured by resident population, which shows why a count of missing counties matters even if those counties represent a smaller share of residents.
+
+The [results](outputs/analysis/summary.json) showed a Pearson correlation of +0.060 and a Spearman correlation of +0.113. Neither descriptive result followed the expected negative direction. County mean prevalence was 12.63% in the lowest store-density quartile and 13.44% in the highest. The [figure](outputs/analysis/grocery_density_diabetes.png) shows substantial variation in prevalence among counties with similar store density. The analysis gives every included county equal weight and pools estimates without modeling their uncertainty. Its scope is a comparison among counties with observed counts. Individual shopping habits, undiagnosed diabetes, and effects of opening new stores are outside the scope of these data.
+
+The work follows the data lifecycle used in Module 1. The [plan](ProjectPlan.md) defined the question, inputs, and linkage. Acquisition stages exact source snapshots and the [integrity check](outputs/provenance/checksums.csv) records their hashes. Profiling, cleaning, joining, and validation document what happens before analysis. The preserved snapshots and [run script](run_all.py) make it possible to repeat the workflow, and the [codebook](data/CODEBOOK.md) and [machine-readable metadata](metadata.json) make the output easier to interpret and reuse. A subsequent study could revisit the question with measures of store proximity or with a source that covers more small counties.
+
+## Data Profile
+
+### USDA Economic Research Service Food Environment Atlas
+
+The [July 2025 atlas archive](data/raw/food_environment_atlas_2025.zip) contains the long-format `StateAndCountyData.csv`, a variable list, and publisher notes. The table has 957,753 records across its indicators. We select the 3,144 rows with `Variable_Code` equal to `GROC20`. The selected portion has one observation per listed county equivalent. `FIPS` identifies the geography and `Value` stores the establishment count or a publisher missingness code. The counts describe 2020. They are based on County Business Patterns and refer to supermarkets and grocery stores under NAICS 445110. Convenience stores and supercenters are outside that category, so this is an availability proxy with a narrow definition of a grocery store. The publisher's notes explain that `-9999` can indicate unavailable, inapplicable, or suppressed data and that `-8888` indicates a county did not exist in the observation year. The [cleaned store table](data/processed/usda_stores.csv) preserves those distinctions in an explicit status field. [USDA indicator definitions](https://www.ers.usda.gov/data-products/food-environment-atlas/documentation)
+
+### U.S. Census Bureau County Population Estimates
+
+The [Vintage 2024 county population CSV](data/raw/co-est2024-alldata.csv) is an 83-column table with 3,195 records, including 51 state-level records. The 3,144 records with `SUMLEV` equal to `050` describe counties and county equivalents. We concatenate the two-character `STATE` and three-character `COUNTY` codes and retain `POPESTIMATE2020`, the estimated July 1, 2020 resident population. State and county names provide readable labels in the [cleaned population table](data/processed/census_population.csv). The year and geographic vintage are distinct. A record with a July 2020 estimate can use geographic definitions from the later series, as the Connecticut planning regions illustrate. The Census population provides the denominator for the store measure and is not substituted with either of the population fields in PLACES. [Census file layout](https://www2.census.gov/programs-surveys/popest/technical-documentation/file-layouts/2020-2024/CO-EST2024-ALLDATA.pdf)
+
+### CDC PLACES County Data
+
+The [2024 GIS-friendly PLACES release](data/raw/places_county_2024.csv) is a wide CSV with 167 columns and 3,144 rows. Its county identifiers are in `CountyFIPS`. We use `DIABETES_CrudePrev`, the modeled crude prevalence of diagnosed diabetes among adults aged 18 or older, based on 2022 BRFSS data. We also retain the lower and upper endpoints from `DIABETES_Crude95CI` in the [cleaned diabetes table](data/processed/places_diabetes.csv). Age-adjusted values and population fields have distinct meanings and are outside the primary analysis. PLACES uses a small-area estimation method based on multilevel regression and poststratification. The estimates describe adults reporting a diagnosis other than diabetes during pregnancy. They are county estimates derived from a model, with uncertainty represented by source intervals. [CDC methodology and diabetes definition](https://www.cdc.gov/places/measure-definitions/health-outcomes.html)
+
+### Storage and responsible use
+
+The versioned [source manifest](data/source_manifest.json) records publisher, release, URL, file size, and expected SHA-256 for each input. The source archive and CSV snapshots are in [data/raw](data/raw), with each file smaller than 7 MB. Relational keys connect the normalized source tables and the [integrated analytic table](data/processed/counties.csv). The [codebook](data/CODEBOOK.md) describes units, types, and missing-value handling. The [project metadata](metadata.json) uses Schema.org JSON-LD. Quality records and results are machine-readable CSV and JSON, with the [figure](outputs/analysis/grocery_density_diabetes.png) saved as PNG.
+
+The project uses public aggregate data. No row describes a person's diagnosis, address, or purchase. CDC identifies its release as public domain, and the Census open data policy permits public use and reuse of its published data. We retain the USDA archive, publisher notes, and source attribution. Its records have multiple upstream sources, so we document the publisher's general reuse policy without extending a project license to the archive. The [data rights notice](data/LICENSE.md) describes the terms and applicable attribution. The [software license](LICENSE) covers newly added original workflow code. We avoid labeling individual counties as responsible for health outcomes that may reflect structural conditions or differences in diagnosis and reporting.
+
+## Data Quality
+
+### Before integration
+
+**Accuracy.** The [source quality profile](outputs/quality/pre_integration_profile.md) inspected the values selected for the study. Valid USDA counts ranged from 3 to 2,019 and were whole numbers. The file included no recorded zero counts for 2020. The Census July 2020 estimates were positive, and county totals reconciled to the matching state totals. The CDC point estimates ranged from 5.1% to 26.0%, with every estimate inside its own reported confidence interval. These are plausibility and internal agreement checks. The Census check validates arithmetic within the file, and the CDC check compares modeled values with their reported uncertainty. Neither provides external ground truth.
+
+**Completeness.** Of 3,144 USDA rows, 2,234 contained usable grocery counts, 909 had code `-9999`, and one had code `-8888`. The relevant Census and CDC measures were populated for all 3,144 county rows in each file. The atlas reported 727 counties with one or two stores for 2016 and none for 2020. The difference, along with the growth in the unavailable category, raises concern that small store counts are underrepresented. The publisher code does not distinguish suppression from the other reasons a value may be unavailable, so the profile cannot establish a reason for any specific `-9999` record.
+
+**Timeliness.** The grocery observation and population denominator refer to 2020, although USDA published its atlas archive in July 2025 and Census included the estimate in its Vintage 2024 series. CDC PLACES uses 2022 as the health measure's reference year and 2024 as the release year. The resulting rate uses contemporaneous inputs from 2020. Its comparison with 2022 prevalence spans two years and describes a historical association.
+
+**Consistency.** All three subsets had unique five-digit county keys, and none of the chosen keys ended in three zeroes. The Census file separates state totals by summary level. USDA includes a byte-order mark and sentinel strings. PLACES displays thousands separators in its population fields and packs both confidence interval bounds into one text field. The profiled key intersection suggested a one-to-one join was feasible except where geographic units had changed. Full details are available in the [source profile JSON](outputs/quality/pre_integration_profile.json).
+
+### After integration
+
+**Accuracy.** The [post-integration report](outputs/quality/post_integration_quality.json) confirms that the retained store counts are nonnegative and that all 2,226 denominators are positive. Recalculating the grocery-store rate from the stored numerator and denominator matched every retained value within floating-point precision. Each modeled prevalence remained between zero and 100 and inside its source interval.
+
+**Completeness.** The outer join produced 3,153 distinct keys across the three sources. Eighteen keys lacked a three-way match. Another 909 had an unavailable USDA count. The analytic records have no missing required measure, and their total population is 96.15% of the Census and CDC baseline population. The median population was 42,613 for retained counties and 8,012 for omitted counties in the baseline. Their mean diabetes estimates were 13.12% and 14.45%, respectively. These differences constrain how broadly we can generalize the observed relationship. County coverage also varied by state. For example, the workflow retained 56 of 58 California counties and 45 of 105 Kansas counties. [County-level audit](outputs/quality/join_audit.csv) · [State coverage](outputs/quality/state_coverage.csv)
+
+**Timeliness and consistency.** The integrated schema preserves 2020 and 2022 in the measure names. The join required one record per identifier on both sides of each merge, and the output contains no duplicate or malformed county code. The Census and CDC state labels agree for all shared keys. The three-way intersection and count of eligible records match the source feasibility profile. Together these checks show that the matching rule worked as intended for the compatible geographies.
+
+## Data Cleaning
+
+The [cleaning script](src/clean.py) reads the pinned files after the [pre-integration profile](outputs/quality/pre_integration_profile.md) records their original characteristics. It writes separate files for [stores](data/processed/usda_stores.csv), [population](data/processed/census_population.csv), and [diabetes](data/processed/places_diabetes.csv). The source snapshots remain available for audit.
+
+For USDA, the reader handles the UTF-8 byte-order mark and retains the records with indicator `GROC20`. It strips surrounding whitespace, sets documented unavailable codes and empty strings to a null grocery count, and keeps the reason in `grocery_status`. Non-numeric, negative, and fractional counts are ineligible. A published zero would be valid, although the source has none for this indicator and year. We did not impute suppressed counts. Substituting zero would imply knowledge of a county's store count and would systematically move some counties into the lowest density group.
+
+For Census, we remove state summary rows by keeping `SUMLEV = 050`. The FIPS key is constructed from the zero-padded state and county code fields. We convert the July 2020 population to a numeric integer and require it to be strictly positive before using it as a denominator. For CDC, we keep `CountyFIPS` as text, parse the crude prevalence as a percentage on the 0–100 scale, and extract the bounds of its published confidence interval. Syntactic cleanup affects the representation of values and keys. Range checks apply the domain rules for the two measures. Each cleaned table is checked for malformed or duplicate county identifiers before any merge.
+
+The [integration script](src/integrate.py) uses two one-to-one outer merges on the county FIPS key. It records the presence of each source before applying the complete-case rule. The [join audit](outputs/quality/join_audit.csv) logs a single disposition for every key, with missing source keys taking precedence over value-based exclusions. The 18 unmatched keys include eight historical Connecticut counties and the historical Valdez-Cordova Census Area found only in USDA, plus nine Connecticut planning regions found in Census and PLACES. Valdez-Cordova also carried the `-8888` marker. We kept those facts in the audit and declined to map historical counties to planning regions by geographic name. The exercise requires matching equivalent areas and a name match would have obscured the difference in definitions. [Census boundary documentation](https://www2.census.gov/adrm/PDB/2024/2024_PDB_Documentation.pdf#page=18)
+
+Finally, the workflow retains county keys with a usable count, positive population, and valid diabetes estimate. It calculates grocery-store density from the retained 2020 fields. The [validation script](src/validate.py) checks the numeric fields, matches, and remaining coverage. We keep plausible high-rate observations in the primary analysis. A separate sensitivity calculation examines how the relationship changes when the highest one percent of density values are removed.
+
+## Findings
+
+![Two-panel figure showing county scatter and mean diabetes prevalence by grocery store density quartile](outputs/analysis/grocery_density_diabetes.png)
+
+The [analytic sample](data/processed/counties.csv) includes 2,226 county equivalents in 49 states and the District of Columbia. The median was 1.79 grocery stores per 10,000 residents, and values ranged from 0.36 to 21.24. The median adult diabetes estimate was 12.9%. Its range was 6.2% to 23.7%, and its unweighted mean was 13.12%. These are summaries of county observations. The mean estimates the average county percentage in the retained data. It does not estimate the percentage of all U.S. adults living with diagnosed diabetes. [Numeric results](outputs/analysis/summary.json)
+
+The primary Pearson correlation was +0.060. This is a weak positive linear association among the counties we could analyze. It does not support the expected pattern in which counties with fewer stores per capita have higher prevalence. The rank correlation was also positive, at +0.113. The fitted slope corresponds to about 0.086 percentage points higher estimated prevalence for one additional grocery store per 10,000 residents. Most observations cluster toward the left of the scatterplot, and counties with similar density frequently differ by several percentage points in prevalence. The fitted line describes the sample and is unsuitable for interpreting what would happen if a county added a store.
+
+We also divided counties into four groups of 556 or 557 records each, using ascending quartiles of grocery density. Mean estimated prevalence was 12.63% in the first quartile, 13.01% in the second, 13.38% in the third, and 13.44% in the fourth. The highest group exceeded the lowest by 0.81 percentage points. The two highest groups had nearly the same average. The chart provides a visual check that the association observed in the linear fit is small compared with the spread of county outcomes. [Quartile results](outputs/analysis/density_quartiles.csv)
+
+To check the influence of very high density values, we repeated the unweighted correlation after removing the 23 counties above the 99th percentile, or 9.54 stores per 10,000 residents. Within the remaining 2,203 counties, Pearson correlation was +0.076. We also centered both measurements at their respective state means and pooled the county deviations. The resulting correlation was +0.353. In this sample the geographic grouping affects the magnitude of the association. State centering accounts for average differences across states in the two measures and still leaves differences among their counties. It does not address county poverty, population age, rurality, access to health care, or other potential confounders. [Analysis script](src/analyze.py)
+
+Coverage is central to the interpretation. The [post-integration checks](outputs/quality/post_integration_quality.json) show that omitted counties in the comparable baseline tended to be smaller and had higher estimated diabetes prevalence on average. Grocery data for those counties are unavailable, so the direction of any selection effect on the correlation cannot be determined from this comparison. The study identifies no strong negative association in the retained data. It leaves open whether more direct measures of food access, better coverage, or comparisons among similar counties would show a different relationship.
+
+## Future Work
+
+A useful next study would start with the counties made invisible by the availability of grocery counts. Our approach gives a traceable analytic sample, but the [coverage report](outputs/quality/state_coverage.csv) shows that a high share of the population can be represented even when many county environments are missing. Future work could look for a source of store locations that covers rural areas, and then compare its counts with the atlas where both are available. That would require checking the source license and reviewing classification rules for hybrid businesses before redistributing anything. An especially informative check would compare coverage across population size and rurality. Better coverage in small counties would improve the original question more directly than extending the regression on the same subset.
+
+The geographic unit deserves additional attention. A resident can cross a county boundary to buy groceries. Travel time to a store or access within a road-network distance could better describe convenience than a per-capita store count inside a legal boundary. A study with geocoded establishments and aggregate population locations could compute the share of residents within specified travel times. It could also compare access by driving and by public transportation where the data permit. This would address a limitation of population denominators in physically large counties. Any use of more detailed geographic or commercial data should retain an aggregate reporting level and consider whether the combination of fields could disclose sensitive information.
+
+We could also expand the health comparison to include age-adjusted diabetes prevalence from the same [PLACES source](data/raw/places_county_2024.csv). Age adjustment would address differences in county age composition and would provide a sensitivity analysis alongside the crude estimates. County-level measures of poverty, health care access, and rurality could help explain why the within-state correlation differs from the pooled estimate. A pre-specified comparison across urban and rural groups would make the analytical choices easier to audit. Because the outcome is modeled, a more advanced analysis should also account for the uncertainty of PLACES estimates and spatial dependence where neighboring counties share economic and health conditions. Such changes would support more careful description of associations. Establishing a causal effect would call for a different design and independent evidence.
+
+Another avenue is to align measures to more comparable years and geographic definitions. The [source manifest](data/source_manifest.json) makes this project reproducible for the observed releases. Updating it should involve reviewing each new indicator definition, adding a new version of the inputs, and rerunning the quality checks before interpreting changes in results. To cover Connecticut, future work could aggregate geocoded stores to the same planning regions used by Census and PLACES, provided that a reliable historic business file is available. It would be valuable to compare growth or decline in store availability and prevalence across years, with uncertainty and source revisions documented. A longitudinal analysis needs consistent release definitions so a change in measurement does not look like a change in county conditions.
+
+These extensions follow from the relationship documented here. The [main result](outputs/analysis/summary.json) answers a narrow county-level question and the audit shows who is missing. More detailed food access measures and more complete geographic coverage would allow a sharper question about which populations face practical barriers to buying food.
+
+## Challenges
+
+The main challenge was deciding what the absence of a grocery count meant. The atlas provides a published code for multiple situations, including suppression or no available value. Treating `-9999` as an observed zero would incorrectly lower the affected county's store density. Ignoring it without an audit would hide the loss of counties from the sample. We preserved its distinct status in the [cleaned USDA table](data/processed/usda_stores.csv) and identified each exclusion in the [join audit](outputs/quality/join_audit.csv). The 2016 comparison gave a reason to examine the pattern of missingness further. It did not let us reconstruct any individual county count. Reporting the population and diabetes estimates for omitted baseline counties made that limitation visible.
+
+Matching geographic entities was another challenge. All sources had the same number of county keys, which could suggest equal coverage before comparison. The actual intersection was smaller and the discrepancies could be traced to different geographic versions. Connecticut's planning regions represent a redesign of its county equivalents, and the historical Valdez-Cordova code also appeared only in the USDA list. Simply joining names would have confused labels with boundaries. By auditing the union of identifiers, we could count the mismatches on both sides and see why the retained keys were compatible. An exact FIPS join sacrificed some coverage in exchange for geographic comparability supported by the source evidence.
+
+We also needed to distinguish three separate dates: the age of the underlying measure, the geographic vintage, and the data publication date. This was particularly important for the Census July 2020 population estimate in a series labeled Vintage 2024. The [codebook](data/CODEBOOK.md) therefore names fields with their observation years, and the [validation output](outputs/quality/post_integration_quality.json) retains the source release notes. Two data sources published near each other can describe different periods, so a release year by itself could mislead a reader interpreting the scatterplot.
+
+A technical obstacle involved preserving exact file identities. Earlier SHA-256 values for the CSVs represented CRLF line endings, but the Git snapshots have LF line endings. Converting those Git snapshots back to CRLF reproduces the earlier CSV hashes. The official CDC API also renders quoting and both population columns differently from the archived export. Comparing the two showed identical records after formatting was harmonized. The [acquisition script](src/acquire.py) applies those formatting rules, then the [verifier](src/checksums.py) requires the pinned SHA-256 and byte size. The default workflow runs against the committed snapshots. This allows the grader to reproduce results if a provider changes a download endpoint or replaces the file after the project release.
+
+Finally, the weak overall correlation made it important to interpret scales carefully. A visible slope on a crowded plot gives little information by itself. Pearson and Spearman results, the quartile comparison, and the high-density sensitivity analysis provide different descriptions of variation in the same data. They support a limited description of the selected counties. The [figure](outputs/analysis/grocery_density_diabetes.png) shows the outcome spread alongside the fitted line, so the fitted pattern can be judged against the county variability.
+
+## Reproducing
+
+Use Git and Python 3.12. The bundled snapshots suffice for replication. Internet access is needed to install dependencies if they are not already cached. To fetch the source files again, install curl and use the optional download command below.
+
+```sh
+git clone https://github.com/KevinLyuHaoxuan/IS477_Raising-Canes.git
+cd IS477_Raising-Canes
+git checkout final-project
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python run_all.py
+```
+
+On Windows, use `py -3.12 -m venv .venv` and `.venv\Scripts\Activate.ps1` in PowerShell. Git preserves the exact bytes of the [raw snapshots](data/raw) on checkout. Package versions are pinned in [requirements.txt](requirements.txt). Commands resolve data and outputs relative to the repository. No credentials, local paths, spreadsheets, or interactive steps are needed.
+
+The [run script](run_all.py) calls these stages in order.
+
+1. [Acquire](src/acquire.py) locates the three source files or fetches missing inputs from the [manifest](data/source_manifest.json).
+2. [Verify](src/checksums.py) checks size and SHA-256 against the manifest and saves the [checksum report](outputs/provenance/checksums.csv).
+3. [Profile](src/profile_sources.py) regenerates the [source quality profile](outputs/quality/pre_integration_profile.md) and its [JSON](outputs/quality/pre_integration_profile.json).
+4. [Clean](src/clean.py) exports the [three source-specific tables](data/processed) without editing inputs.
+5. [Integrate](src/integrate.py) builds the [join audit](outputs/quality/join_audit.csv) and [analytic CSV](data/processed/counties.csv).
+6. [Validate](src/validate.py) records [post-integration quality](outputs/quality/post_integration_quality.json) and [coverage by state](outputs/quality/state_coverage.csv).
+7. [Analyze](src/analyze.py) writes the [numeric summary](outputs/analysis/summary.json), [quartile table](outputs/analysis/density_quartiles.csv), and [figure](outputs/analysis/grocery_density_diabetes.png).
+
+To also verify live reacquisition, run `python run_all.py --download`. This downloads all three publisher files to a temporary directory, normalizes the CSV export representations, and checks each against the pinned manifest before moving the verified files into place. A changed download fails the integrity check. The repository inputs remain the reproduction baseline. A successful run should retain 2,226 rows and report Pearson `r = 0.060` after rounding to three decimals.
+
+## References
+
+- U.S. Department of Agriculture, Economic Research Service. (2025). *Food Environment Atlas*, July 2025 release. [Data and archive](https://www.ers.usda.gov/data-products/food-environment-atlas/data-access-and-documentation-downloads) · [Indicator documentation](https://www.ers.usda.gov/data-products/food-environment-atlas/documentation) · [Repository snapshot](data/raw/food_environment_atlas_2025.zip)
+- U.S. Census Bureau. (2025). *County Population Estimates, Vintage 2024, Population and Components of Change, 2020–2024*. [File layout](https://www2.census.gov/programs-surveys/popest/technical-documentation/file-layouts/2020-2024/CO-EST2024-ALLDATA.pdf) · [Repository snapshot](data/raw/co-est2024-alldata.csv)
+- U.S. Census Bureau. (2024). *Planning Database Documentation*, Appendix D. [Connecticut changes to geography](https://www2.census.gov/adrm/PDB/2024/2024_PDB_Documentation.pdf#page=18)
+- Centers for Disease Control and Prevention. (2024). *PLACES: County Data, GIS Friendly Format*, 2024 release. [Catalog record](https://catalog.data.gov/dataset/places-county-data-gis-friendly-format-2024-release-18ea7) · [Methodology](https://www.cdc.gov/places/methodology/index.html) · [Measure definitions](https://www.cdc.gov/places/measure-definitions/health-outcomes.html) · [Repository snapshot](data/raw/places_county_2024.csv)
+- Python Software Foundation. *Python*, version 3.12. [Documentation](https://docs.python.org/3.12/)
+- pandas development team. *pandas*, version 2.2.3. [Documentation](https://pandas.pydata.org/pandas-docs/version/2.2.3/)
+- NumPy developers. *NumPy*, version 2.2.6. [Documentation](https://numpy.org/doc/2.2/)
+- Matplotlib development team. *Matplotlib*, version 3.10.3. [Documentation](https://matplotlib.org/3.10.3/)
+- The Git Project. *Git*. [Documentation](https://git-scm.com/doc)
+- curl contributors. *curl*. [Documentation](https://curl.se/docs/)
+- Schema.org Community Group. *Dataset* and *DataDownload*. [Schema.org Dataset](https://schema.org/Dataset)
+- OpenAI. *Codex*. [Product documentation](https://openai.com/codex/)

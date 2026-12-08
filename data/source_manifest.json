@@ -1,0 +1,23 @@
+{
+  "food_environment_atlas_2025.zip": {
+    "publisher": "USDA Economic Research Service",
+    "release": "Food Environment Atlas, July 2025",
+    "url": "https://www.ers.usda.gov/media/5570/food-environment-atlas-csv-files.zip?v=42791",
+    "size_bytes": 6501079,
+    "sha256": "99750f549a3dd84222934dae77767724968a86b36f2cf15b3985bb6f0e863b8d"
+  },
+  "co-est2024-alldata.csv": {
+    "publisher": "U.S. Census Bureau",
+    "release": "County Population Estimates, Vintage 2024",
+    "url": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/totals/co-est2024-alldata.csv",
+    "size_bytes": 1769182,
+    "sha256": "abcc8720d669e793bbfdcd440eeec37a78db3b452adbe4ccd1eadf7c72b522b9"
+  },
+  "places_county_2024.csv": {
+    "publisher": "Centers for Disease Control and Prevention",
+    "release": "PLACES County Data, GIS Friendly Format, 2024",
+    "url": "https://data.cdc.gov/api/views/d3i6-k6z5/rows.csv?accessType=DOWNLOAD",
+    "size_bytes": 5546628,
+    "sha256": "e8155f215e63cedf53ff23294be4c94ec32d94474909ec781a0a1f2212e5b589"
+  }
+}

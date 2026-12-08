@@ -1,0 +1,52 @@
+state,county_equivalents,retained_counties,retention_pct
+Alabama,67,53,79.1
+Alaska,30,20,66.67
+Arizona,15,14,93.33
+Arkansas,75,48,64.0
+California,58,56,96.55
+Colorado,64,38,59.38
+Connecticut,9,0,0.0
+Delaware,3,3,100.0
+District of Columbia,1,1,100.0
+Florida,67,58,86.57
+Georgia,159,102,64.15
+Hawaii,5,4,80.0
+Idaho,44,29,65.91
+Illinois,102,75,73.53
+Indiana,92,72,78.26
+Iowa,99,74,74.75
+Kansas,105,45,42.86
+Kentucky,120,78,65.0
+Louisiana,64,49,76.56
+Maine,16,16,100.0
+Maryland,24,24,100.0
+Massachusetts,14,14,100.0
+Michigan,83,74,89.16
+Minnesota,87,72,82.76
+Mississippi,82,53,64.63
+Missouri,115,76,66.09
+Montana,56,26,46.43
+Nebraska,93,43,46.24
+Nevada,17,10,58.82
+New Hampshire,10,10,100.0
+New Jersey,21,21,100.0
+New Mexico,33,20,60.61
+New York,62,61,98.39
+North Carolina,100,86,86.0
+North Dakota,53,22,41.51
+Ohio,88,83,94.32
+Oklahoma,77,50,64.94
+Oregon,36,31,86.11
+Pennsylvania,67,65,97.01
+Rhode Island,5,5,100.0
+South Carolina,46,39,84.78
+South Dakota,66,25,37.88
+Tennessee,95,77,81.05
+Texas,254,128,50.39
+Utah,29,20,68.97
+Vermont,14,13,92.86
+Virginia,133,93,69.92
+Washington,39,35,89.74
+West Virginia,55,35,63.64
+Wisconsin,72,63,87.5
+Wyoming,23,17,73.91
